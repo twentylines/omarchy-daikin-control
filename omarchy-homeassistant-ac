@@ -18,7 +18,17 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit, urlunsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class NoRedirectHandler(HTTPRedirectHandler):
+    """Keep authenticated requests at the configured Home Assistant URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+HA_OPENER = build_opener(NoRedirectHandler())
 
 
 DEFAULT_URL = "http://homeassistant.local:8123"
@@ -667,9 +677,14 @@ def api_request(url: str, token: str, method: str, path: str, body: dict[str, An
         data = json.dumps(body).encode("utf-8")
     request = Request(url + path, data=data, headers=headers, method=method)
     try:
-        with urlopen(request, timeout=6) as response:
+        with HA_OPENER.open(request, timeout=6) as response:
             raw = response.read()
     except HTTPError as exc:
+        exc.close()
+        if 300 <= exc.code < 400:
+            raise HomeAssistantError(
+                f"Home Assistant returned a redirect (HTTP {exc.code}); configure its final URL directly"
+            ) from exc
         if exc.code == 401:
             raise HomeAssistantError("Home Assistant rejected the access token (401)") from exc
         if exc.code == 404:

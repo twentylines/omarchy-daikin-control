@@ -69,6 +69,12 @@ The token is stored locally in
 is sent to the helper through standard input and is not put in command-line
 arguments or displayed in the bar.
 
+Both the plugin helper and external history logger reject HTTP redirects,
+including redirects within the same server. The token and any control request
+are sent only to the configured URL. If Home Assistant or a reverse proxy
+redirects that address, configure its final URL directly (including HTTPS and
+any base path); the client reports a redirect error instead of following it.
+
 ## What the app does
 
 - Shows the selected AC's ambient temperature, target, and power state in the
@@ -175,6 +181,8 @@ If the chart shows its **STALE** badge, the last logged window is being shown
 because the remote logger has not produced a fresh sample. If the logger is
 reachable but its Home Assistant token or setup is invalid, use **INSTALL /
 UPDATE TIMER** to refresh the server-side configuration.
+After updating the plugin to 0.3.5d or later, use **INSTALL / UPDATE TIMER**
+once to copy the redirect-protected logger to existing external installations.
 The external status readout is labelled **SSH READ** because it measures the
 complete time to open the history file over SSH, including connection setup,
 authentication, and the remote file read. It is not ICMP latency. The plugin
@@ -222,6 +230,21 @@ The three choices are individually confirmed:
 
 External cleanup is safe to repeat and removes only the named logger files and
 user systemd units. It does not delete unrelated server or Docker data.
+
+## Development checks
+
+Run the standard-library regression suite with Python 3.10 or newer:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The HTTP tests use temporary loopback servers and a synthetic bearer token.
+They verify direct GET/POST requests and reject 301, 302, 303, 307, and 308
+redirects to other hosts/ports, relative URLs, and the same origin. An HTTPS
+transport stub also checks rejection of HTTPS-to-HTTP redirects. No real
+Home Assistant instance or credentials are needed. GitHub Actions runs the
+suite on Python 3.10, 3.13, and 3.14, plus Python and shell syntax checks.
 
 ## License
 

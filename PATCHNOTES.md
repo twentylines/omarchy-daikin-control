@@ -1,5 +1,13 @@
 # Patch Notes
 
+## 0.3.5d
+
+- Reject HTTP redirects in both authenticated Home Assistant clients, preventing
+  bearer tokens or control requests from being forwarded to redirect targets.
+  Configure the final Home Assistant URL directly if a proxy returns a redirect.
+- Restore the full control panel and patch-note history truncated in 0.3.5c.
+- Add synthetic-token redirect regressions and Python test CI.
+
 ## 0.3.5c
 
 - Pinned the optional local Home Assistant container to an immutable official

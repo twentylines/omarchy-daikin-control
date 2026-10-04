@@ -62,7 +62,7 @@ class HelperTests(unittest.TestCase):
     def test_configure_discovers_multiple_entities_without_saving_token(self):
         with tempfile.TemporaryDirectory() as directory:
             original_path = helper.CONFIG_PATH
-            original_urlopen = helper.urlopen
+            original_urlopen = helper.HA_OPENER.open
             helper.CONFIG_PATH = Path(directory) / "omarchy" / "home-assistant-ac.json"
 
             def fake_urlopen(request, timeout):
@@ -82,7 +82,7 @@ class HelperTests(unittest.TestCase):
                     },
                 ])
 
-            helper.urlopen = fake_urlopen
+            helper.HA_OPENER.open = fake_urlopen
             try:
                 output = io.StringIO()
                 with contextlib.redirect_stdout(output):
@@ -98,14 +98,14 @@ class HelperTests(unittest.TestCase):
                 self.assertFalse(helper.CONFIG_PATH.exists())
             finally:
                 helper.CONFIG_PATH = original_path
-                helper.urlopen = original_urlopen
+                helper.HA_OPENER.open = original_urlopen
 
     def test_configure_saves_a_single_entity_with_owner_only_permissions(self):
         with tempfile.TemporaryDirectory() as directory:
             original_path = helper.CONFIG_PATH
-            original_urlopen = helper.urlopen
+            original_urlopen = helper.HA_OPENER.open
             helper.CONFIG_PATH = Path(directory) / "omarchy" / "home-assistant-ac.json"
-            helper.urlopen = lambda request, timeout: FakeResponse(
+            helper.HA_OPENER.open = lambda request, timeout: FakeResponse(
                 {"message": "API running."}
                 if request.full_url.endswith("/api/")
                 else [{
@@ -130,12 +130,12 @@ class HelperTests(unittest.TestCase):
                 self.assertFalse(saved["master_switch_enabled"])
             finally:
                 helper.CONFIG_PATH = original_path
-                helper.urlopen = original_urlopen
+                helper.HA_OPENER.open = original_urlopen
 
     def test_configure_can_reconnect_to_the_same_address_with_saved_token(self):
         with tempfile.TemporaryDirectory() as directory:
             original_path = helper.CONFIG_PATH
-            original_urlopen = helper.urlopen
+            original_urlopen = helper.HA_OPENER.open
             helper.CONFIG_PATH = Path(directory) / "omarchy" / "home-assistant-ac.json"
             current_config = {
                 "url": "http://ha.local:8123",
@@ -158,7 +158,7 @@ class HelperTests(unittest.TestCase):
                     }]
                 )
 
-            helper.urlopen = fake_urlopen
+            helper.HA_OPENER.open = fake_urlopen
             try:
                 output = io.StringIO()
                 with contextlib.redirect_stdout(output):
@@ -180,7 +180,7 @@ class HelperTests(unittest.TestCase):
                 self.assertEqual(saved["token"], "test-secret")
             finally:
                 helper.CONFIG_PATH = original_path
-                helper.urlopen = original_urlopen
+                helper.HA_OPENER.open = original_urlopen
 
     def test_configure_does_not_reuse_saved_token_for_a_new_address(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -194,7 +194,7 @@ class HelperTests(unittest.TestCase):
             helper.CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
             helper.CONFIG_PATH.write_text(json.dumps(current_config), encoding="utf-8")
             try:
-                with patch.object(helper, "urlopen") as urlopen:
+                with patch.object(helper.HA_OPENER, "open") as urlopen:
                     output = io.StringIO()
                     with contextlib.redirect_stdout(output):
                         result = helper.configure(
@@ -213,7 +213,7 @@ class HelperTests(unittest.TestCase):
     def test_configure_preserves_existing_external_server_pairing(self):
         with tempfile.TemporaryDirectory() as directory:
             original_path = helper.CONFIG_PATH
-            original_urlopen = helper.urlopen
+            original_urlopen = helper.HA_OPENER.open
             helper.CONFIG_PATH = Path(directory) / "omarchy" / "home-assistant-ac.json"
             current_config = {
                 "url": "http://old-ha.local:8123",
@@ -228,7 +228,7 @@ class HelperTests(unittest.TestCase):
             }
             helper.CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
             helper.CONFIG_PATH.write_text(json.dumps(current_config), encoding="utf-8")
-            helper.urlopen = lambda request, timeout: FakeResponse(
+            helper.HA_OPENER.open = lambda request, timeout: FakeResponse(
                 {"message": "API running."}
                 if request.full_url.endswith("/api/")
                 else [{
@@ -252,7 +252,7 @@ class HelperTests(unittest.TestCase):
                 self.assertTrue(saved["global_tab_navigation_enabled"])
             finally:
                 helper.CONFIG_PATH = original_path
-                helper.urlopen = original_urlopen
+                helper.HA_OPENER.open = original_urlopen
 
     def test_main_can_connect_to_external_history_without_local_token(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -817,7 +817,7 @@ class HelperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             original_config_path = logger.CONFIG_PATH
             original_history_path = logger.HISTORY_PATH
-            original_urlopen = logger.urlopen
+            original_urlopen = logger.HA_OPENER.open
             original_time = logger.time.time
             logger.CONFIG_PATH = Path(directory) / "config" / "homeassistant-ac-history.json"
             logger.HISTORY_PATH = Path(directory) / "state" / "temperature.json"
@@ -856,7 +856,7 @@ class HelperTests(unittest.TestCase):
                 requests.append((request.full_url, timeout, request.headers.get("Authorization")))
                 return FakeResponse(states)
 
-            logger.urlopen = fake_urlopen
+            logger.HA_OPENER.open = fake_urlopen
             logger.time.time = lambda: 2_000_000_000
             try:
                 logger.record_once()
@@ -871,7 +871,7 @@ class HelperTests(unittest.TestCase):
             finally:
                 logger.CONFIG_PATH = original_config_path
                 logger.HISTORY_PATH = original_history_path
-                logger.urlopen = original_urlopen
+                logger.HA_OPENER.open = original_urlopen
                 logger.time.time = original_time
 
     def test_server_status_uses_remote_history_without_writing_local_history(self):
@@ -1337,13 +1337,13 @@ class HelperTests(unittest.TestCase):
         self.assertIn("onConfirmingChanged", critical)
         self.assertIn("confirmationFocusTimer", critical)
 
-    def test_plugin_version_is_0_3_5c_and_settings_title_is_not_repeated(self):
+    def test_plugin_version_is_0_3_5d_and_settings_title_is_not_repeated(self):
         manifest = json.loads((HELPER.parent / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.3.5c")
+        self.assertEqual(manifest["version"], "0.3.5d")
         panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
         bar = (HELPER.parent / "BarWidget.qml").read_text(encoding="utf-8")
         glyph = (HELPER.parent / "ClimateModeGlyph.qml").read_text(encoding="utf-8")
-        self.assertIn('readonly property string pluginVersion: "0.3.5c"', panel)
+        self.assertIn('readonly property string pluginVersion: "0.3.5d"', panel)
         self.assertIn('text: "VERSION " + root.pluginVersion', panel)
         self.assertNotIn('text: "SETTINGS"\n              color: root.dim', panel)
         self.assertIn("ClimateModeGlyph", panel)
@@ -1444,7 +1444,7 @@ class HelperTests(unittest.TestCase):
                 helper.HISTORY_PATH = original_history_path
 
     def test_mode_and_fan_requests_use_home_assistant_capabilities(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         state = {
             "entity_id": "climate.office",
@@ -1464,7 +1464,7 @@ class HelperTests(unittest.TestCase):
             requests.append((request.full_url, json.loads(request.data) if request.data else None))
             return FakeResponse(state if request.method == "GET" else {"ok": True})
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             mode_output = io.StringIO()
             with contextlib.redirect_stdout(mode_output):
@@ -1489,10 +1489,10 @@ class HelperTests(unittest.TestCase):
             self.assertEqual(json.loads(fan_output.getvalue())["requested_fan_mode"], "High")
             self.assertEqual(requests[-1][1]["fan_mode"], "High")
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_turn_off_all_targets_only_available_entities_that_were_on(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         states = [
             {
@@ -1518,7 +1518,7 @@ class HelperTests(unittest.TestCase):
                 return FakeResponse(states)
             return FakeResponse({"ok": True})
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -1537,10 +1537,10 @@ class HelperTests(unittest.TestCase):
                 ["climate.bedroom"],
             )
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_turn_on_all_targets_only_available_entities_that_were_off(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         states = [
             {
@@ -1566,7 +1566,7 @@ class HelperTests(unittest.TestCase):
                 return FakeResponse(states)
             return FakeResponse({"ok": True})
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -1585,10 +1585,10 @@ class HelperTests(unittest.TestCase):
                 ["climate.bedroom"],
             )
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_turn_off_all_reports_verified_success_after_transport_timeout(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         states_before = [
             {
@@ -1615,7 +1615,7 @@ class HelperTests(unittest.TestCase):
                 "Home Assistant request timed out at http://ha.local:8123"
             )
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -1629,10 +1629,10 @@ class HelperTests(unittest.TestCase):
             self.assertIn("reports the targeted climate devices off", parsed["message"])
             self.assertEqual(requests[-1][1], "GET")
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_turn_off_all_is_a_noop_when_every_available_entity_is_off(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         states = [
             {
@@ -1651,7 +1651,7 @@ class HelperTests(unittest.TestCase):
             requests.append((request.full_url, request.method))
             return FakeResponse(states)
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -1664,10 +1664,10 @@ class HelperTests(unittest.TestCase):
             self.assertIn("already off", parsed["message"])
             self.assertEqual(requests, [("http://ha.local:8123/api/states", "GET")])
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_turn_on_all_reports_verified_success_after_transport_timeout(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         states_before = [
             {
@@ -1694,7 +1694,7 @@ class HelperTests(unittest.TestCase):
                 "Home Assistant request timed out at http://ha.local:8123"
             )
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -1708,10 +1708,10 @@ class HelperTests(unittest.TestCase):
             self.assertIn("reports the targeted climate devices on", parsed["message"])
             self.assertEqual(requests[-1][1], "GET")
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_turn_on_all_is_a_noop_when_every_available_entity_is_on(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         states = [
             {
@@ -1730,7 +1730,7 @@ class HelperTests(unittest.TestCase):
             requests.append((request.full_url, request.method))
             return FakeResponse(states)
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -1743,10 +1743,10 @@ class HelperTests(unittest.TestCase):
             self.assertIn("already on", parsed["message"])
             self.assertEqual(requests, [("http://ha.local:8123/api/states", "GET")])
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_multi_status_returns_selected_units_in_order(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         states = [
             {
                 "entity_id": "climate.living_room",
@@ -1776,7 +1776,7 @@ class HelperTests(unittest.TestCase):
             self.assertEqual(request.full_url, "http://ha.local:8123/api/states")
             return FakeResponse(states)
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with patch.object(helper, "record_temperature_history", return_value=[]), \
@@ -1806,7 +1806,7 @@ class HelperTests(unittest.TestCase):
             self.assertFalse(parsed["units"][0]["state"] != "off")
             self.assertTrue(parsed["units"][1]["state"] != "off")
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_set_selection_persists_active_entity_and_selected_list(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1841,7 +1841,7 @@ class HelperTests(unittest.TestCase):
                 helper.CONFIG_PATH = original_path
 
     def test_multi_temperature_sends_one_service_call_to_selected_units(self):
-        original_urlopen = helper.urlopen
+        original_urlopen = helper.HA_OPENER.open
         requests = []
         states = [
             {
@@ -1872,7 +1872,7 @@ class HelperTests(unittest.TestCase):
             requests.append((request.full_url, json.loads(request.data) if request.data else None))
             return FakeResponse(states if request.method == "GET" else {"ok": True})
 
-        helper.urlopen = fake_urlopen
+        helper.HA_OPENER.open = fake_urlopen
         try:
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -1894,7 +1894,7 @@ class HelperTests(unittest.TestCase):
                 "climate.living_room",
             ])
         finally:
-            helper.urlopen = original_urlopen
+            helper.HA_OPENER.open = original_urlopen
 
     def test_non_power_sync_keeps_batch_controls_when_power_is_separate(self):
         selected = ["climate.bedroom", "climate.living_room"]

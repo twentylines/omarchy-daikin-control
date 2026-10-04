@@ -289,6 +289,12 @@ Confirm that the URL works from that host, the long-lived token can read
 `/api/states`, at least one available `climate.*` entity exists, and the host
 provides Python 3 plus systemd user services.
 
+The logger rejects HTTP redirects to keep its bearer token at the configured
+address. If its log reports a redirect, set the final Home Assistant URL as
+seen from this host, then choose **INSTALL / UPDATE TIMER**. Existing external
+installations also need **INSTALL / UPDATE TIMER** after upgrading the plugin
+to 0.3.5d or later so the server receives the redirect-protected logger.
+
 ### I followed the old blank-passphrase guide
 
 If the existing key is already authorized and you want to protect it, add a

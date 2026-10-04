@@ -22,7 +22,17 @@ import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit, urlunsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class NoRedirectHandler(HTTPRedirectHandler):
+    """Keep authenticated requests at the configured Home Assistant URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+HA_OPENER = build_opener(NoRedirectHandler())
 
 
 CONFIG_PATH = (
@@ -188,9 +198,14 @@ def api_json(url: str, token: str, path: str) -> object:
         method="GET",
     )
     try:
-        with urlopen(request, timeout=8) as response:
+        with HA_OPENER.open(request, timeout=8) as response:
             raw = response.read()
     except HTTPError as exc:
+        exc.close()
+        if 300 <= exc.code < 400:
+            raise ValueError(
+                f"Home Assistant returned a redirect (HTTP {exc.code}); configure its final URL directly"
+            ) from exc
         raise ValueError(f"Home Assistant returned HTTP {exc.code}") from exc
     except (URLError, TimeoutError, OSError) as exc:
         raise ValueError(f"Home Assistant is unreachable: {exc}") from exc
