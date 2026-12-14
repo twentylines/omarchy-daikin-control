@@ -39,7 +39,7 @@ Panel {
   readonly property bool statusProcessRunning: statusProcess.running
 
   readonly property string home: Quickshell.env("HOME") || ""
-  readonly property string pluginVersion: "0.3.6"
+  readonly property string pluginVersion: "0.4.0"
   readonly property string githubUrl: "https://github.com/twentylines/omarchy-daikin-control"
   readonly property string externalHistoryGuideUrl:
     root.githubUrl + "/blob/main/EXTERNAL_SERVER_HISTORY.md"
@@ -1514,7 +1514,7 @@ Panel {
        + " · ambient " + ambientText
        + (!hasLocalPower && isOn ? " · set " + targetText : "")
        + (hasLocalPower && powerCanCancel ? " · right-click to cancel" : ""))
-    : "Daikin AC Controls · click to connect"
+    : "Air Conditioner Control · click to connect"
 
   function normalizeTemperatureUnitPreference(value) {
     var text = String(value || "").trim().toLowerCase()
@@ -2754,7 +2754,7 @@ Panel {
         )
       }
     }
-    uninstallMessage = "Goodbye :( Removing Daikin AC Controls…"
+    uninstallMessage = "Goodbye :( Removing Air Conditioner Control…"
     uninstallError = ""
     uninstallProcessStderr = ""
     uninstallBusy = true
@@ -3010,12 +3010,12 @@ Panel {
         settingsSection = "setup"
         resetAppConfirming = false
         resetAppError = ""
-        resetAppMessage = "Daikin AC Controls was reset. Home Assistant was not changed."
+        resetAppMessage = "Air Conditioner Control was reset. Home Assistant was not changed."
         Qt.callLater(function() { setupHostField.forceActiveFocus() })
         return
       }
       resetAppError = parsed && parsed.error
-        ? String(parsed.error) : "Daikin AC Controls could not be reset."
+        ? String(parsed.error) : "Air Conditioner Control could not be reset."
     } catch (e) {
       resetAppError = "The app reset returned invalid data."
     }
@@ -4565,7 +4565,7 @@ Panel {
       waitForEnd: true
       onStreamFinished: root.uninstallProcessStderr = String(text || "").trim()
     }
-    onStarted: root.uninstallMessage = "Goodbye :( Removing Daikin AC Controls…"
+    onStarted: root.uninstallMessage = "Goodbye :( Removing Air Conditioner Control…"
     onExited: function(exitCode) {
       root.uninstallBusy = false
       if (exitCode !== 0) {
@@ -4575,7 +4575,7 @@ Panel {
           : "Uninstall could not complete; the plugin is still installed."
         return
       }
-      root.uninstallMessage = "Goodbye :( Daikin AC Controls has been removed."
+      root.uninstallMessage = "Goodbye :( Air Conditioner Control has been removed."
       root.close()
     }
   }

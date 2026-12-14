@@ -123,7 +123,7 @@ For a fresh install, install the plugin first:
 omarchy plugin add https://github.com/twentylines/omarchy-daikin-control.git --enable
 ```
 
-Then open **Daikin AC Controls → Settings** and complete the normal Home
+Then open **Air Conditioner Control → Settings** and complete the normal Home
 Assistant setup first. The plugin needs a Home Assistant URL and a long-lived
 token before it can display the AC state. The token is stored locally with
 owner-only permissions.

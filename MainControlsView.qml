@@ -100,7 +100,7 @@ Column {
 
           Text {
             width: parent.width
-            text: root.connected ? String(root.reading.name || "Air conditioner") : "Daikin AC Controls"
+            text: root.connected ? String(root.reading.name || "Air conditioner") : "Air Conditioner Control"
             color: root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.title

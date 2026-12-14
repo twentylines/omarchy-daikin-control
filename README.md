@@ -1,12 +1,15 @@
-# Daikin AC Controls for Omarchy
+# Air Conditioner Control for Omarchy
 
-Control a Daikin climate device through Home Assistant from the Omarchy bar.
-See ambient and target temperature plus power state at a glance, then adjust
-temperature, mode, fan speed, and power without opening the Home Assistant
-dashboard.
+Control any air conditioner or climate device through Home Assistant from the
+Omarchy bar. See ambient and target temperature plus power state at a glance,
+then adjust temperature, mode, fan speed, and power without opening the Home
+Assistant dashboard.
 
-It uses Home Assistant's local REST API. It does not connect directly to the
-Daikin cloud or replace Home Assistant's Daikin integration.
+It uses Home Assistant's local REST API and works with any `climate.*` entity
+exposed by Home Assistant—across Daikin, Mitsubishi Electric, LG, Samsung,
+Gree, Midea, Panasonic, Fujitsu, Sensibo, Tado, Nest, Ecobee, Broadlink/SmartIR,
+ESPHome, HomeKit, Matter, and more. It does not connect directly to any vendor
+cloud or replace Home Assistant's climate integrations.
 
 ## Screenshots
 
@@ -21,31 +24,28 @@ Daikin cloud or replace Home Assistant's Daikin integration.
 ## Requirements
 
 - Omarchy 4.5 or 4.6+ (Qt 6.12 / Quattro shell).
-- A Home Assistant server with the Daikin integration configured.
+- A Home Assistant server with one or more `climate.*` air conditioner / HVAC integrations configured.
 
-## Daikin compatibility
+## Supported AC brands & integrations
 
-This plugin controls the `climate.*` entity created by Home Assistant. The
-Wi-Fi controller and its firmware matter more than the indoor-unit model alone.
-Home Assistant currently lists these supported controller families:
+This plugin controls any `climate.*` entity created by Home Assistant, displays
+each unit's real brand name automatically from Home Assistant's device registry,
+and adapts its available modes, fan speeds, temperature range, and single or
+dual-setpoint controls to each unit.
 
-- **Europe:** `BRP069A41`, `BRP069A42`, `BRP069A43`, `BRP069A45`, plus confirmed
-  `BRP069B41` and `BRP069B45` controllers using ONECTA.
-- **Australia:** `BRP072A42` and `BRP072Cxx`, including Zena devices, using the
-  Daikin Mobile Controller.
-- **United States:** `BRP072A43` using Daikin Comfort Control.
-- **BRP084Cxx:** firmware `2.8.0` or newer.
-- **AirBase:** `BRP15B61`.
-- **SKYFi:** SKYFi-based units.
+Works with Home Assistant integrations including:
 
-Confirmed indoor-unit examples include Cora `FTXM25QVMA`, wall units
-`FTXS09LVJU`, `FTXS15LVJU`, and `FTXS18LVJU`, and floor unit `FVXS15NVJU`.
-These are examples rather than an exhaustive model list: support still depends
-on the controller, firmware, and features exposed by Home Assistant. Some
-models do not expose every control, such as fan speed or swing.
+- **Daikin** (local controllers, ONECTA, AirBase, SKYFi)
+- **Mitsubishi Electric** (MELCloud, Kumo Cloud, ESPHome)
+- **LG** (ThinQ), **Samsung** (SmartThings), **Panasonic** (Comfort Cloud), **Fujitsu**
+- **Gree**, **Midea**, **Haier**, **Hisense**, **Toshiba**, **Hitachi**
+- **Smart AC controllers & IR bridges:** Sensibo, Tado, Broadlink / SmartIR, Cielo, Aqara
+- **Thermostats & open protocols:** Nest, Ecobee, Honeywell, ESPHome, HomeKit, Matter
 
-Check Home Assistant's [Daikin supported hardware list](https://www.home-assistant.io/integrations/daikin/)
-before buying or troubleshooting hardware.
+Support for specific controls (such as fan speed or available HVAC modes)
+depends on what each Home Assistant integration exposes for your device. Check
+Home Assistant's [Climate integrations list](https://www.home-assistant.io/integrations/#climate)
+for hardware setup details.
 
 ## Install
 
@@ -57,7 +57,7 @@ omarchy plugin add https://github.com/twentylines/omarchy-daikin-control.git --e
 
 ## First setup
 
-1. Click the Daikin AC Controls widget in the bar.
+1. Click the Air Conditioner Control widget in the bar.
 2. Enter the Home Assistant address, such as
    `http://homeassistant.local:8123`.
 3. Paste a long-lived token from **Home Assistant → Profile → Security →
@@ -199,10 +199,10 @@ history are owner-only.
 ## Optional local Home Assistant installation
 
 **Set up locally** runs the official Home Assistant Container image with data
-under `~/.local/share/omarchy/homeassistant`. It uses host networking so a
-local Daikin integration can discover the AC. After it starts, finish
-Home Assistant onboarding, add the Daikin integration, create a token, and
-connect the plugin.
+under `~/.local/share/omarchy/homeassistant`. It uses host networking so local
+air conditioner integrations can discover your units. After it starts, finish
+Home Assistant onboarding, add your AC or climate integration, create a token,
+and connect the plugin.
 
 The installer pins the official Home Assistant image to an immutable registry
 digest instead of following the mutable `stable` tag. To update that pin,

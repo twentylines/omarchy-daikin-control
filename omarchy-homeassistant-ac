@@ -40,6 +40,11 @@ HISTORY_PATH = (
     Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
     / "omarchy/home-assistant-ac-temperature.json"
 )
+DEVICE_INFO_CACHE_PATH = (
+    Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
+    / "omarchy/home-assistant-ac-devices.json"
+)
+DEVICE_INFO_CACHE_TTL_SECONDS = 6 * 60 * 60
 MAX_HISTORY_HOURS = 31 * 24
 HISTORY_RETENTION_SECONDS = MAX_HISTORY_HOURS * 60 * 60
 HISTORY_MAX_SAMPLES = 50_000
@@ -663,7 +668,14 @@ def normalize_url(value: Any) -> str:
     return urlunsplit((parsed.scheme.lower(), parsed.netloc, path, "", "")).rstrip("/")
 
 
-def api_request(url: str, token: str, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+def api_request(
+    url: str,
+    token: str,
+    method: str,
+    path: str,
+    body: dict[str, Any] | None = None,
+    timeout: float = 6,
+) -> Any:
     headers = {
         "Accept": "application/json",
         "Authorization": f"Bearer {token}",
@@ -674,7 +686,7 @@ def api_request(url: str, token: str, method: str, path: str, body: dict[str, An
         data = json.dumps(body).encode("utf-8")
     request = Request(url + path, data=data, headers=headers, method=method)
     try:
-        with HA_OPENER.open(request, timeout=6) as response:
+        with HA_OPENER.open(request, timeout=timeout) as response:
             raw = response.read()
     except HTTPError as exc:
         exc.close()
@@ -1794,7 +1806,7 @@ def configure(payload: dict[str, Any], current_config: dict[str, Any]) -> int:
     if not entities:
         return fail(
             "Home Assistant is reachable, but no available climate entity was found. "
-            "Finish the Daikin integration first, then try again.",
+            "Set up an air conditioner or climate integration in Home Assistant first, then try again.",
             configured=False,
             url=url,
         )
@@ -1920,8 +1932,99 @@ def configure(payload: dict[str, Any], current_config: dict[str, Any]) -> int:
     })
 
 
-def climate_device_info(attrs: dict[str, Any]) -> str:
+def _load_device_info_cache() -> dict[str, Any]:
+    try:
+        raw = json.loads(DEVICE_INFO_CACHE_PATH.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _save_device_info_cache(cache: dict[str, Any]) -> None:
+    try:
+        _write_text_atomic(
+            DEVICE_INFO_CACHE_PATH,
+            json.dumps(cache, indent=2, sort_keys=True) + "\n",
+        )
+    except OSError:
+        pass
+
+
+def fetch_device_registry_info(
+    url: str, token: str, entity_ids: list[str]
+) -> dict[str, dict[str, str]]:
+    """Query Home Assistant's device registry for real AC brand/model metadata."""
+    valid_ids = [
+        entity_id
+        for entity_id in dict.fromkeys(entity_ids)
+        if isinstance(entity_id, str) and CLIMATE_ENTITY_PATTERN.match(entity_id)
+    ]
+    if not valid_ids:
+        return {}
+
+    now = time.time()
+    cache = _load_device_info_cache()
+    url_bucket = cache.get(url) if isinstance(cache.get(url), dict) else {}
+    result: dict[str, dict[str, str]] = {}
+    missing: list[str] = []
+
+    for entity_id in valid_ids:
+        entry = url_bucket.get(entity_id)
+        if (
+            isinstance(entry, dict)
+            and isinstance(entry.get("fetched_at"), (int, float))
+            and now - float(entry["fetched_at"]) < DEVICE_INFO_CACHE_TTL_SECONDS
+        ):
+            result[entity_id] = {
+                "manufacturer": str(entry.get("manufacturer") or "").strip(),
+                "model": str(entry.get("model") or "").strip(),
+            }
+        else:
+            missing.append(entity_id)
+
+    if not missing:
+        return result
+
+    template = (
+        "{%- set out = namespace(items=[]) -%}"
+        f"{{%- for eid in {json.dumps(missing)} -%}}"
+        '{%- set out.items = out.items + [{"entity_id": eid, '
+        '"manufacturer": device_attr(eid, "manufacturer") or "", '
+        '"model": device_attr(eid, "model") or ""}] -%}'
+        "{%- endfor -%}"
+        "{{ out.items | to_json }}"
+    )
+    try:
+        rendered = api_request(url, token, "POST", "/api/template", {"template": template}, timeout=2)
+    except HomeAssistantError:
+        return result
+
+    if not isinstance(rendered, list):
+        return result
+
+    updated_bucket = dict(url_bucket)
+    for item in rendered:
+        if not isinstance(item, dict):
+            continue
+        entity_id = str(item.get("entity_id") or "").strip()
+        if entity_id not in missing:
+            continue
+        manufacturer = str(item.get("manufacturer") or "").strip()
+        model = str(item.get("model") or "").strip()
+        info = {"manufacturer": manufacturer, "model": model}
+        result[entity_id] = info
+        updated_bucket[entity_id] = {**info, "fetched_at": round(now, 1)}
+
+    cache[url] = updated_bucket
+    _save_device_info_cache(cache)
+    return result
+
+
+def climate_device_info(
+    attrs: dict[str, Any], registry_info: dict[str, Any] | None = None
+) -> str:
     nested = attrs.get("device_info") if isinstance(attrs.get("device_info"), dict) else {}
+    registry = registry_info if isinstance(registry_info, dict) else {}
 
     def first_text(*values: Any) -> str:
         for value in values:
@@ -1933,31 +2036,46 @@ def climate_device_info(attrs: dict[str, Any]) -> str:
     manufacturer = first_text(
         attrs.get("manufacturer"), attrs.get("brand"), attrs.get("make"),
         nested.get("manufacturer"), nested.get("brand"), nested.get("make"),
-    ) or "Daikin"
+        registry.get("manufacturer"),
+    )
     model = first_text(
         attrs.get("model"), attrs.get("model_name"), attrs.get("model_id"), attrs.get("device_model"),
         nested.get("model"), nested.get("model_name"), nested.get("model_id"),
+        registry.get("model"),
     )
-    if not model or model.casefold() == manufacturer.casefold():
+    if manufacturer:
         return manufacturer
-    if manufacturer.casefold() in model.casefold():
+    if model:
         return model
-    return f"{manufacturer} ({model})"
+    return "Home Assistant"
 
 
-def state_payload(state: dict[str, Any], entity_ids: list[str]) -> dict[str, Any]:
+def state_payload(
+    state: dict[str, Any],
+    entity_ids: list[str],
+    registry_info: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     attrs = state.get("attributes") if isinstance(state.get("attributes"), dict) else {}
     entity_id = str(state.get("entity_id") or entity_ids[0])
     modes = attrs.get("hvac_modes") if isinstance(attrs.get("hvac_modes"), list) else []
     fan_modes = attrs.get("fan_modes") if isinstance(attrs.get("fan_modes"), list) else []
+    target = number(attrs.get("temperature", attrs.get("target_temperature")))
+    target_low = number(attrs.get("target_temp_low"))
+    target_high = number(attrs.get("target_temp_high"))
+    dual_setpoint = target is None and target_low is not None and target_high is not None
+    if dual_setpoint:
+        target = round((target_low + target_high) / 2.0, 1)
     return {
         "ok": True,
         "entity_id": entity_id,
         "name": str(attrs.get("friendly_name") or entity_id),
-        "device_info": climate_device_info(attrs),
+        "device_info": climate_device_info(attrs, registry_info),
         "state": str(state.get("state") or "unknown"),
         "ambient": number(attrs.get("current_temperature")),
-        "target": number(attrs.get("temperature", attrs.get("target_temperature"))),
+        "target": target,
+        "target_temp_low": target_low,
+        "target_temp_high": target_high,
+        "dual_setpoint": dual_setpoint,
         "unit": temperature_unit(attrs.get("temperature_unit")),
         "step": number(attrs.get("target_temp_step")) or 1.0,
         "min_temp": number(attrs.get("min_temp")),
@@ -1994,8 +2112,19 @@ def status(
         selected = resolved_ids
     ping_ms = round(max(0.0, (time.monotonic() - request_started) * 1000), 1)
 
-    units = [state_payload(state, [str(state.get("entity_id") or selected[index])])
-             for index, state in enumerate(states)]
+    resolved_entity_ids = [
+        str(state.get("entity_id") or selected[index])
+        for index, state in enumerate(states)
+    ]
+    registry_by_entity = fetch_device_registry_info(url, token, resolved_entity_ids)
+    units = [
+        state_payload(
+            state,
+            [resolved_entity_ids[index]],
+            registry_by_entity.get(resolved_entity_ids[index]),
+        )
+        for index, state in enumerate(states)
+    ]
     primary_index = next(
         (index for index, unit_payload in enumerate(units)
          if unit_payload["entity_id"] == active_entity),
@@ -2115,10 +2244,38 @@ def set_temperature(
         if maximum is not None and requested > maximum:
             return fail(f"Target temperature is above the device maximum ({maximum:g}{payload['unit']})")
     requested = round(requested, 2)
-    call_service(url, token, "set_temperature", {
-        "entity_id": service_entity_value(entity_ids),
-        "temperature": requested,
-    })
+    single_ids: list[str] = []
+    for entity_id, payload in zip(entity_ids, payloads):
+        if payload.get("dual_setpoint"):
+            low = float(payload["target_temp_low"])
+            high = float(payload["target_temp_high"])
+            half_span = max(0.5, (high - low) / 2.0)
+            new_low = round(requested - half_span, 2)
+            new_high = round(requested + half_span, 2)
+            minimum = payload.get("min_temp")
+            maximum = payload.get("max_temp")
+            if minimum is not None and new_low < minimum:
+                new_low = float(minimum)
+                new_high = max(new_high, round(new_low + half_span * 2, 2))
+            if maximum is not None and new_high > maximum:
+                new_high = float(maximum)
+                new_low = min(new_low, round(new_high - half_span * 2, 2))
+            if minimum is not None:
+                new_low = max(float(minimum), new_low)
+            if maximum is not None:
+                new_high = min(float(maximum), new_high)
+            call_service(url, token, "set_temperature", {
+                "entity_id": entity_id,
+                "target_temp_low": new_low,
+                "target_temp_high": new_high,
+            })
+        else:
+            single_ids.append(entity_id)
+    if single_ids:
+        call_service(url, token, "set_temperature", {
+            "entity_id": service_entity_value(single_ids),
+            "temperature": requested,
+        })
     return emit({
         "ok": True,
         "entity_id": configured_entity,
@@ -2158,38 +2315,46 @@ def set_power(
         return fail("Power state must be on or off")
     states, entity_ids = action_states(url, token, configured_entity, target_entity_ids)
     payloads = [state_payload(state, [entity_ids[index]]) for index, state in enumerate(states)]
-    target_modes: list[str] = []
+    target_modes: list[str | None] = []
     for payload in payloads:
         available_modes = [str(mode) for mode in payload["hvac_modes"]]
         modes = {mode.casefold(): mode for mode in available_modes}
         if requested_power == "on":
             preferred = next(
-                (modes[mode] for mode in ("cool", "auto", "heat", "dry", "fan_only") if mode in modes),
+                (modes[mode] for mode in ("cool", "heat_cool", "auto", "heat", "dry", "fan_only") if mode in modes),
                 None,
             )
             if preferred is None:
                 preferred = next((mode for mode in available_modes if mode.casefold() != "off"), None)
-            if preferred is None:
-                return fail("The climate entity has no mode available for powering on")
             target_modes.append(preferred)
         else:
-            target_modes.append("off")
-    if len(set(mode.casefold() for mode in target_modes)) == 1:
-        call_service(url, token, "set_hvac_mode", {
-            "entity_id": service_entity_value(entity_ids),
-            "hvac_mode": target_modes[0],
-        })
-    else:
-        for entity_id, target_mode in zip(entity_ids, target_modes):
+            target_modes.append(modes.get("off"))
+
+    fallback_ids = [entity_id for entity_id, mode in zip(entity_ids, target_modes) if mode is None]
+    mode_pairs = [(entity_id, mode) for entity_id, mode in zip(entity_ids, target_modes) if mode is not None]
+    if mode_pairs:
+        unique_modes = {mode.casefold() for _, mode in mode_pairs}
+        if len(unique_modes) == 1:
             call_service(url, token, "set_hvac_mode", {
-                "entity_id": entity_id,
-                "hvac_mode": target_mode,
+                "entity_id": service_entity_value([entity_id for entity_id, _ in mode_pairs]),
+                "hvac_mode": mode_pairs[0][1],
             })
+        else:
+            for entity_id, target_mode in mode_pairs:
+                call_service(url, token, "set_hvac_mode", {
+                    "entity_id": entity_id,
+                    "hvac_mode": target_mode,
+                })
+    if fallback_ids:
+        call_service(url, token, "turn_on" if requested_power == "on" else "turn_off", {
+            "entity_id": service_entity_value(fallback_ids),
+        })
+    resolved_mode = target_modes[0] if target_modes and target_modes[0] is not None else requested_power
     return emit({
         "ok": True,
         "entity_id": configured_entity,
         "entity_ids": entity_ids,
-        "requested_mode": target_modes[0] if len(set(target_modes)) == 1 else target_modes,
+        "requested_mode": resolved_mode,
     })
 
 
@@ -2264,15 +2429,15 @@ def set_fan_mode(
 
 
 def reset_app() -> int:
-    """Remove only Daikin Air's saved connection, preferences, and history."""
+    """Remove only Air Conditioner Control's saved connection, preferences, and history."""
     removed: list[str] = []
-    for path in (CONFIG_PATH, HISTORY_PATH):
+    for path in (CONFIG_PATH, HISTORY_PATH, DEVICE_INFO_CACHE_PATH):
         try:
             path.unlink()
         except FileNotFoundError:
             continue
         except OSError as exc:
-            return fail(f"Cannot reset Daikin Air data at {path}: {exc}")
+            return fail(f"Cannot reset Air Conditioner Control data at {path}: {exc}")
         removed.append(str(path))
     sync_hyprland_shortcuts({})
     return emit({"ok": True, "reset": True, "removed": removed})

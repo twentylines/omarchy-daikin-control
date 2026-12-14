@@ -105,7 +105,7 @@ if ((remove_local_homeassistant == 1)); then
   [[ -f "$SCRIPT_DIR/uninstall-local-homeassistant.sh" ]] || die "the local Home Assistant cleanup script is missing"
 fi
 
-echo "Goodbye :( Removing Daikin AC Controls."
+echo "Goodbye :( Removing Air Conditioner Control."
 
 if ((remove_local_homeassistant == 1)); then
   if ! bash "$SCRIPT_DIR/uninstall-local-homeassistant.sh"; then
@@ -145,8 +145,9 @@ fi
 if ((remove_local_data == 1)); then
   config_path="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/home-assistant-ac.json"
   history_file="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/home-assistant-ac-temperature.json"
+  device_cache_file="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/home-assistant-ac-devices.json"
   local_removed=0
-  for path in "$config_path" "$history_file"; do
+  for path in "$config_path" "$history_file" "$device_cache_file"; do
     if [[ -e "$path" || -L "$path" ]]; then
       rm -f -- "$path"
       local_removed=1
@@ -167,4 +168,4 @@ if ! omarchy plugin remove "$PLUGIN_ID" --yes; then
   exit 5
 fi
 
-echo "Goodbye :( Daikin AC Controls has been removed."
+echo "Goodbye :( Air Conditioner Control has been removed."

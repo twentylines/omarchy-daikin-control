@@ -891,6 +891,7 @@ class HelperTests(unittest.TestCase):
         remote_samples = [{"timestamp": 2_000_000_000, "temperature": 23.5, "unit": "°C"}]
         output = io.StringIO()
         with patch.object(helper, "resolve_state", return_value=(state, ["climate.office"])), \
+                patch.object(helper, "fetch_device_registry_info", return_value={}), \
                 patch.object(helper, "load_remote_temperature_history", return_value={
                     "climate.office": remote_samples,
                 }), \
@@ -929,6 +930,7 @@ class HelperTests(unittest.TestCase):
         }
         output = io.StringIO()
         with patch.object(helper, "resolve_state", return_value=(state, ["climate.office"])), \
+                patch.object(helper, "fetch_device_registry_info", return_value={}), \
                 patch.object(
                     helper,
                     "load_remote_temperature_history",
@@ -1345,13 +1347,15 @@ class HelperTests(unittest.TestCase):
         self.assertIn("onConfirmingChanged", critical)
         self.assertIn("confirmationFocusTimer", critical)
 
-    def test_plugin_version_is_0_3_6_and_settings_title_is_not_repeated(self):
+    def test_plugin_version_is_0_4_0_and_settings_title_is_not_repeated(self):
         manifest = json.loads((HELPER.parent / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.3.6")
+        self.assertEqual(manifest["version"], "0.4.0")
+        self.assertEqual(manifest["name"], "Air Conditioner Control")
+        self.assertEqual(manifest["barWidget"]["displayName"], "Air Conditioner Control")
         panel = self._read_panel_sources()
         bar = (HELPER.parent / "BarWidget.qml").read_text(encoding="utf-8")
         glyph = (HELPER.parent / "ClimateModeGlyph.qml").read_text(encoding="utf-8")
-        self.assertIn('readonly property string pluginVersion: "0.3.6"', panel)
+        self.assertIn('readonly property string pluginVersion: "0.4.0"', panel)
         self.assertIn('text: "VERSION " + root.pluginVersion', panel)
         self.assertNotIn('text: "SETTINGS"\n        color: root.dim', panel)
         self.assertIn("ClimateModeGlyph", panel)
@@ -1362,6 +1366,111 @@ class HelperTests(unittest.TestCase):
         self.assertIn("root.inkHeight", glyph)
         self.assertIn("glyph.baselineOffset + glyphMetrics.tightBoundingRect.y", glyph)
         self.assertIn("root.inkTop", glyph)
+
+    def test_device_brand_lookup_supports_all_ac_brands_and_caches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original_cache = helper.DEVICE_INFO_CACHE_PATH
+            helper.DEVICE_INFO_CACHE_PATH = Path(directory) / "devices.json"
+            calls = []
+
+            def fake_api_request(url, token, method, path, body=None, timeout=6):
+                calls.append((method, path, body))
+                self.assertEqual(method, "POST")
+                self.assertEqual(path, "/api/template")
+                return [
+                    {"entity_id": "climate.pc_room", "manufacturer": "Daikin", "model": "BRP069B41"},
+                    {"entity_id": "climate.living_room", "manufacturer": "Mitsubishi Electric", "model": "MSZ-AP35"},
+                    {"entity_id": "climate.virtual", "manufacturer": "", "model": ""},
+                ]
+
+            try:
+                with patch.object(helper, "api_request", side_effect=fake_api_request):
+                    first = helper.fetch_device_registry_info(
+                        "http://ha.local:8123",
+                        "tok",
+                        ["climate.pc_room", "climate.living_room", "climate.virtual"],
+                    )
+                    second = helper.fetch_device_registry_info(
+                        "http://ha.local:8123",
+                        "tok",
+                        ["climate.pc_room", "climate.living_room", "climate.virtual"],
+                    )
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(first, second)
+                self.assertEqual(
+                    helper.climate_device_info({}, first["climate.pc_room"]),
+                    "Daikin",
+                )
+                self.assertEqual(
+                    helper.climate_device_info({}, first["climate.living_room"]),
+                    "Mitsubishi Electric",
+                )
+                self.assertEqual(
+                    helper.climate_device_info({}, first["climate.virtual"]),
+                    "Home Assistant",
+                )
+                self.assertEqual(
+                    helper.climate_device_info({"brand": "LG"}, None),
+                    "LG",
+                )
+            finally:
+                helper.DEVICE_INFO_CACHE_PATH = original_cache
+
+    def test_dual_setpoint_and_universal_power_controls_work_for_non_daikin_units(self):
+        dual_state = {
+            "entity_id": "climate.hallway",
+            "state": "heat_cool",
+            "attributes": {
+                "friendly_name": "Hallway Thermostat",
+                "current_temperature": 22.0,
+                "temperature": None,
+                "target_temp_low": 20.0,
+                "target_temp_high": 24.0,
+                "min_temp": 16.0,
+                "max_temp": 30.0,
+                "hvac_modes": ["off", "heat_cool", "heat", "cool"],
+                "temperature_unit": "°C",
+            },
+        }
+        payload = helper.state_payload(dual_state, ["climate.hallway"], {"manufacturer": "Ecobee"})
+        self.assertTrue(payload["dual_setpoint"])
+        self.assertEqual(payload["target"], 22.0)
+        self.assertEqual(payload["device_info"], "Ecobee")
+
+        service_calls = []
+
+        def fake_call_service(url, token, service, data):
+            service_calls.append((service, data))
+
+        with patch.object(helper, "action_states", return_value=([dual_state], ["climate.hallway"])), \
+                patch.object(helper, "call_service", side_effect=fake_call_service), \
+                contextlib.redirect_stdout(io.StringIO()):
+            result = helper.set_temperature("http://ha.local:8123", "tok", "climate.hallway", "23")
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            service_calls[-1],
+            ("set_temperature", {"entity_id": "climate.hallway", "target_temp_low": 21.0, "target_temp_high": 25.0}),
+        )
+
+        # Entity without "off" in hvac_modes falls back to climate.turn_off
+        no_off_state = {
+            "entity_id": "climate.ir_unit",
+            "state": "heat_cool",
+            "attributes": {
+                "friendly_name": "IR Unit",
+                "hvac_modes": ["heat_cool"],
+            },
+        }
+        service_calls.clear()
+        with patch.object(helper, "action_states", return_value=([no_off_state], ["climate.ir_unit"])), \
+                patch.object(helper, "call_service", side_effect=fake_call_service), \
+                contextlib.redirect_stdout(io.StringIO()):
+            off_res = helper.set_power("http://ha.local:8123", "tok", "climate.ir_unit", "off")
+            on_res = helper.set_power("http://ha.local:8123", "tok", "climate.ir_unit", "on")
+        self.assertEqual(off_res, 0)
+        self.assertEqual(on_res, 0)
+        self.assertEqual(service_calls[0], ("turn_off", {"entity_id": "climate.ir_unit"}))
+        self.assertEqual(service_calls[1], ("set_hvac_mode", {"entity_id": "climate.ir_unit", "hvac_mode": "heat_cool"}))
 
     def test_omarchy_4_5_and_4_6_qml_compatibility(self):
         qml_paths = sorted(HELPER.parent.glob("*.qml"))
@@ -1813,24 +1922,32 @@ class HelperTests(unittest.TestCase):
         ]
 
         def fake_urlopen(request, timeout):
+            if request.full_url == "http://ha.local:8123/api/template":
+                return FakeResponse([
+                    {"entity_id": "climate.bedroom", "manufacturer": "LG", "model": "DualCool"},
+                    {"entity_id": "climate.living_room", "manufacturer": "Mitsubishi Electric", "model": "MSZ-AP35"},
+                ])
             self.assertEqual(request.full_url, "http://ha.local:8123/api/states")
             return FakeResponse(states)
 
+        original_cache = helper.DEVICE_INFO_CACHE_PATH
         helper.HA_OPENER.open = fake_urlopen
         try:
-            output = io.StringIO()
-            with patch.object(helper, "record_temperature_history", return_value=[]), \
-                    contextlib.redirect_stdout(output):
-                result = helper.status(
-                    "http://ha.local:8123",
-                    "secret",
-                    "climate.bedroom",
-                    {
-                        "multi_unit_enabled": True,
-                        "global_sync_controls": True,
-                        "selected_entities": ["climate.bedroom", "climate.living_room"],
-                    },
-                )
+            with tempfile.TemporaryDirectory() as directory:
+                helper.DEVICE_INFO_CACHE_PATH = Path(directory) / "devices.json"
+                output = io.StringIO()
+                with patch.object(helper, "record_temperature_history", return_value=[]), \
+                        contextlib.redirect_stdout(output):
+                    result = helper.status(
+                        "http://ha.local:8123",
+                        "secret",
+                        "climate.bedroom",
+                        {
+                            "multi_unit_enabled": True,
+                            "global_sync_controls": True,
+                            "selected_entities": ["climate.bedroom", "climate.living_room"],
+                        },
+                    )
             self.assertEqual(result, 0)
             parsed = json.loads(output.getvalue())
             self.assertEqual(
@@ -1838,6 +1955,11 @@ class HelperTests(unittest.TestCase):
                 ["climate.bedroom", "climate.living_room"],
             )
             self.assertEqual(parsed["entity_id"], "climate.bedroom")
+            self.assertEqual(parsed["device_info"], "LG")
+            self.assertEqual(
+                [unit["device_info"] for unit in parsed["units"]],
+                ["LG", "Mitsubishi Electric"],
+            )
             self.assertEqual(parsed["selected_entities"], [
                 "climate.bedroom",
                 "climate.living_room",
@@ -1847,6 +1969,7 @@ class HelperTests(unittest.TestCase):
             self.assertTrue(parsed["units"][1]["state"] != "off")
         finally:
             helper.HA_OPENER.open = original_urlopen
+            helper.DEVICE_INFO_CACHE_PATH = original_cache
 
     def test_set_selection_persists_active_entity_and_selected_list(self):
         with tempfile.TemporaryDirectory() as directory:

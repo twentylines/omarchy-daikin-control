@@ -173,7 +173,7 @@ if ! docker_exec "${run_args[@]}" >&2; then
 fi
 
 if wait_for_server; then
-  json_result true installed "Home Assistant is running locally. Finish its browser setup, then create a long-lived token for Daikin Air." true
+  json_result true installed "Home Assistant is running locally. Finish its browser setup, then create a long-lived token for Air Conditioner Control." true
 else
   json_result true starting "The Home Assistant container started. It may need a little longer before the browser page responds." false
 fi

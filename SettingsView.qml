@@ -55,7 +55,7 @@ Column {
         width: parent.width
         text: root.configured
           ? "Connection, controls, and local setup."
-          : "Connect Home Assistant to control your Daikin AC from the bar."
+          : "Connect Home Assistant to control your air conditioners from the bar."
         color: root.dim
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
@@ -536,7 +536,7 @@ Column {
         width: parent.width
         text: root.setupEntityOptions.length > 0
           ? "Home Assistant is connected. Choose which climate entity this widget should control."
-          : "Use the same Home Assistant account that already manages your Daikin AC."
+          : "Use the same Home Assistant account that already manages your air conditioners."
         color: root.dim
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
@@ -897,7 +897,7 @@ Column {
         width: parent.width
         text: root.configured
           ? "Changing this connection replaces the saved Home Assistant token."
-          : "The Daikin AC integration must already be set up in Home Assistant."
+          : "Your air conditioner or climate integration must already be set up in Home Assistant."
         color: root.dim
         font.family: root.fontFamily
         font.pixelSize: Style.font.caption
@@ -954,7 +954,7 @@ Column {
 
           Text {
             width: parent.width
-            text: "Create a self-hosted Home Assistant server on this PC for your Daikin setup."
+            text: "Create a self-hosted Home Assistant server on this PC for your AC setup."
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
@@ -977,7 +977,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           anchors.leftMargin: Style.space(10)
           anchors.rightMargin: Style.space(10)
-          text: "This pulls the official Home Assistant Container image, stores its data in ~/.local/share/omarchy/homeassistant by default, and keeps it running through Docker. You still need to finish Home Assistant onboarding, add the Daikin integration, and create a long-lived token."
+          text: "This pulls the official Home Assistant Container image, stores its data in ~/.local/share/omarchy/homeassistant by default, and keeps it running through Docker. You still need to finish Home Assistant onboarding, add your AC or climate integration, and create a long-lived token."
           color: root.dim
           font.family: root.fontFamily
           font.pixelSize: Style.font.caption
@@ -3965,7 +3965,7 @@ Column {
 
       Text {
         width: parent.width
-        text: "Daikin AC Controls · Made by Sai"
+        text: "Air Conditioner Control · Made by Sai"
         color: root.foreground
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
@@ -4064,7 +4064,7 @@ Column {
 
           Text {
             width: parent.width
-            text: "Start the Daikin AC controls setup again from the beginning."
+            text: "Start the Air Conditioner Control setup again from the beginning."
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
@@ -4208,7 +4208,7 @@ Column {
                 bordered: false
                 radius: root.compactRadius
                 enabled: !root.resetAppBusy
-                tooltipText: "Remove only Daikin AC Controls data"
+                tooltipText: "Remove only Air Conditioner Control data"
                 onClicked: root.resetApp()
 
                 LoadingRing {
@@ -4291,7 +4291,7 @@ Column {
 
           Text {
             width: parent.width
-            text: "Remove Daikin AC Controls from this PC. Home Assistant and Docker are never touched unless you explicitly choose the full local-server cleanup."
+            text: "Remove Air Conditioner Control from this PC. Home Assistant and Docker are never touched unless you explicitly choose the full local-server cleanup."
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption

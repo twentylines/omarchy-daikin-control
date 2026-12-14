@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "sai.homeassistant-ac",
-  "name": "Daikin AC Controls",
-  "version": "0.3.6",
+  "name": "Air Conditioner Control",
+  "version": "0.4.0",
   "author": "Sai",
   "license": "MIT",
-  "description": "Control a Home Assistant Daikin climate entity from Omarchy, with temperature, mode, fan, power, and history controls.",
+  "description": "Control any air conditioner, AC, aircon, or HVAC climate unit through Home Assistant from the Omarchy bar — works with Daikin, Mitsubishi, LG, Samsung, Gree, Midea, Panasonic, Fujitsu, Sensibo, Tado, and more.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,15 +14,28 @@
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Daikin AC Controls",
-    "description": "Control a Home Assistant Daikin climate entity from the Omarchy bar.",
+    "displayName": "Air Conditioner Control",
+    "description": "Control any Home Assistant air conditioner or climate entity from the Omarchy bar.",
     "category": "Home",
     "aliases": [
-      "daikin",
-      "air conditioning",
+      "ac",
       "aircon",
+      "air conditioner",
+      "air conditioning",
+      "climate",
+      "hvac",
+      "thermostat",
       "home assistant",
-      "climate"
+      "daikin",
+      "mitsubishi",
+      "lg",
+      "samsung",
+      "gree",
+      "midea",
+      "panasonic",
+      "fujitsu",
+      "sensibo",
+      "tado"
     ],
     "defaultSection": "right",
     "allowMultiple": false,

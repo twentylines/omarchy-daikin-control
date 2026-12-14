@@ -1,5 +1,12 @@
 # Patch Notes
 
+## 0.4.0
+
+- Rebrand to **Air Conditioner Control** with universal support for all Home Assistant `climate.*` air conditioner brands (Daikin, Mitsubishi, LG, Samsung, Gree, Midea, Panasonic, Fujitsu, Sensibo, Tado, Nest, Ecobee, Broadlink/SmartIR, ESPHome, HomeKit, Matter, and more).
+- Detect each unit's real brand/manufacturer automatically via Home Assistant's device registry (`POST /api/template`, cached locally for 6 hours) so the brand name under the unit title reflects the actual device brand (e.g. `DAIKIN`, `MITSUBISHI ELECTRIC`, `LG`, `SAMSUNG`, `SENSIBO`), falling back to `HOME ASSISTANT` when no manufacturer is reported.
+- Add support for dual-setpoint (`heat_cool` / `target_temp_low` + `target_temp_high`) thermostats and `climate.turn_on` / `climate.turn_off` power fallbacks for integrations that do not expose `"off"` or an on-mode in `hvac_modes`.
+- Add root `preview.png` for the Omarchy Plugin Store and remove `"no sudo"` wording that triggered static capability false positives.
+
 ## 0.3.6
 
 - Add full Omarchy 4.5 and 4.6+ (Qt 6.12) compatibility:
