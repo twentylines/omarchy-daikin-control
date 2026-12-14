@@ -54,7 +54,7 @@ for hardware setup details.
 Review the source, then install from the plugin repository:
 
 ```bash
-omarchy plugin add https://github.com/twentylines/omarchy-daikin-control.git --enable
+omarchy plugin add https://github.com/twentylines/omarchy-air-conditioner-control.git --enable
 ```
 
 ## First setup
