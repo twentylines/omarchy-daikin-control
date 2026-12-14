@@ -8,8 +8,10 @@ Assistant dashboard.
 It uses Home Assistant's local REST API and works with any `climate.*` entity
 exposed by Home Assistant—across Daikin, Mitsubishi Electric, LG, Samsung,
 Gree, Midea, Panasonic, Fujitsu, Sensibo, Tado, Nest, Ecobee, Broadlink/SmartIR,
-ESPHome, HomeKit, Matter, and more. It does not connect directly to any vendor
-cloud or replace Home Assistant's climate integrations.
+ESPHome, HomeKit, Matter, and more. Don't have Home Assistant yet? The plugin
+also includes optional one-click local Home Assistant Container setup (using a
+digest-pinned official image). It does not connect directly to any vendor cloud
+or replace Home Assistant's climate integrations.
 
 ## Screenshots
 

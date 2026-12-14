@@ -5,7 +5,7 @@
   "version": "0.4.0",
   "author": "Sai",
   "license": "MIT",
-  "description": "Control any air conditioner, AC, aircon, or HVAC climate unit through Home Assistant from the Omarchy bar — works with Daikin, Mitsubishi, LG, Samsung, Gree, Midea, Panasonic, Fujitsu, Sensibo, Tado, and more.",
+  "description": "Control any air conditioner, AC, aircon, or HVAC climate unit through Home Assistant from the Omarchy bar — works with Daikin, Mitsubishi, LG, Samsung, Gree, Midea, Panasonic, Fujitsu, Sensibo, Tado, and more. Includes optional one-click local Home Assistant container setup.",
   "kinds": [
     "bar-widget"
   ],
