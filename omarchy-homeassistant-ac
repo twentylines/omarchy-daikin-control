@@ -267,17 +267,14 @@ def shortcut_hypr_sequence(value: str) -> str:
 def _shortcut_binding_line(
     key: str, action: str, description: str, hypr_sequence: str | None = None
 ) -> str:
-    # Quickshell's GlobalShortcut objects use the Hyprland global-shortcuts
-    # protocol, while Hyprland's `global` dispatcher goes through the portal
-    # bridge.  On current Omarchy builds the bind can appear in both lists but
-    # the bridge does not deliver the press to the QML object.  Call the
-    # already-registered Quickshell IPC target directly instead.  Selecting by
-    # PID is intentional: the Omarchy shell is launched from a system path,
-    # so `qs ipc` cannot infer its config as the default instance.
-    ipc_command = (
-        f'qs ipc --pid "$(pgrep -xo quickshell)" call '
-        f"{SHORTCUT_APP_ID} {action}"
-    )
+    # Use Omarchy's canonical shell IPC CLI instead of Hyprland's global
+    # shortcut portal or raw PID lookups. Routing `open_panel` through
+    # `shell toggle` targets the focused monitor on multi-monitor setups, while
+    # the remaining actions invoke this plugin's ShellIpc target directly.
+    if action == "open_panel":
+        ipc_command = f"omarchy-shell -q shell toggle {SHORTCUT_APP_ID}"
+    else:
+        ipc_command = f"omarchy-shell -q {SHORTCUT_APP_ID} {action}"
     return (
         f"  hl.bind({json.dumps(hypr_sequence or shortcut_hypr_sequence(key))}, "
         f"hl.dsp.exec_cmd({json.dumps(ipc_command)}), "

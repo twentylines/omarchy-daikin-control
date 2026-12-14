@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Compact connection readout shared by the server cards. The dot is the
@@ -13,8 +14,8 @@ Item {
   property real statusSpacing: Style.space(5)
   property color goodColor: "#79B889"
   property color warningColor: "#D0A66A"
-  property color urgentColor: Color.urgent
-  property color foreground: Color.foreground
+  property color urgentColor: Commons.Color.urgent
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
   property string offlineText: "OFFLINE"
   property string metricLabel: ""

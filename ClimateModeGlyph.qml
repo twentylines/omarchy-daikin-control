@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // Climate glyphs are icon-font characters, not geometric shapes. Their
 // advance box is shared, but their painted bounds are not, so AlignHCenter /
@@ -11,7 +12,7 @@ Item {
   property string text: ""
   property string fontFamily: Style.font.family
   property real fontSize: Style.font.display
-  property color color: Color.foreground
+  property color color: Commons.Color.foreground
   property bool bold: false
 
   readonly property int renderedFontSize: Math.max(1, Math.round(root.fontSize))

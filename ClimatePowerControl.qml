@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Shared optimistic power control.  The caller owns the latch; this component
@@ -18,8 +19,8 @@ Item {
   property bool cancelEnabled: true
   property bool compact: false
   property bool chromeLess: false
-  property color foreground: Color.foreground
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property string fontFamily: Style.font.family
   property real panelRadius: Style.cornerRadius
 
@@ -52,7 +53,7 @@ Item {
     tooltipText: root.isOn ? "Turn off" : "Turn on"
     onClicked: root.powerRequested(root.isOn ? "off" : "on")
 
-    Behavior on opacity { NumberAnimation { duration: 140 } }
+    Behavior on opacity { NumberAnimation { duration: typeof Style.duration === "function" ? Style.duration(140) : 140 } }
   }
 
   Row {
@@ -61,7 +62,7 @@ Item {
     opacity: root.pending ? 1 : 0
     spacing: root.powerCanCancel ? Style.space(8) : 0
 
-    Behavior on opacity { NumberAnimation { duration: 140 } }
+    Behavior on opacity { NumberAnimation { duration: typeof Style.duration === "function" ? Style.duration(140) : 140 } }
 
     BorderSurface {
       width: parent.width - cancelButton.width - parent.spacing
@@ -116,8 +117,8 @@ Item {
       tooltipText: "Reverse this power request"
       onClicked: root.powerCancelRequested()
 
-      Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-      Behavior on opacity { NumberAnimation { duration: 140 } }
+      Behavior on width { NumberAnimation { duration: typeof Style.duration === "function" ? Style.duration(220) : 220; easing.type: Easing.OutCubic } }
+      Behavior on opacity { NumberAnimation { duration: typeof Style.duration === "function" ? Style.duration(140) : 140 } }
     }
   }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // A bounded critical-action control. The confirmation halves are positioned
@@ -14,10 +15,10 @@ Item {
   property string idleTooltip: ""
   property string confirmTooltip: ""
   property string backTooltip: "Go back"
-  property color actionColor: Color.accent
-  property color actionTextColor: Color.popups.background
+  property color actionColor: Commons.Color.accent
+  property color actionTextColor: Commons.Color.popups.background
   property color idleBackground: Qt.rgba(actionColor.r, actionColor.g, actionColor.b, 0.07)
-  property color backTextColor: Color.foreground
+  property color backTextColor: Commons.Color.foreground
   property color backBackground: Qt.rgba(backTextColor.r, backTextColor.g, backTextColor.b, 0.025)
   property real controlRadius: Style.cornerRadius
   property string fontFamily: Style.font.family
@@ -27,7 +28,7 @@ Item {
   property bool busy: false
   property bool actionEnabled: true
   property bool chromeLess: false
-  readonly property int motionDuration: 300
+  readonly property int motionDuration: typeof Style.duration === "function" ? Style.duration(300) : 300
 
   signal actionRequested()
   signal backRequested()

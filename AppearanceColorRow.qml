@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Compact colour editor shared by the appearance settings and per-device
@@ -13,9 +14,9 @@ Item {
   property string label: "COLOUR"
   property color valueColor: "#8FA79F"
   property string valueText: "#8FA79F"
-  property color foreground: Color.foreground
-  property color accent: Color.accent
-  property color accentTextColor: Color.popups.background
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
+  property color accentTextColor: Commons.Color.popups.background
   property string fontFamily: Style.font.family
   property var swatches: []
   property bool enabled: true

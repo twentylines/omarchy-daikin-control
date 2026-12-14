@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Compact per-air-conditioner remote used by the experimental separate mode.
@@ -10,13 +11,13 @@ Item {
 
   property var climate: ({})
   property var localState: ({})
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property color dim: Qt.darker(foreground, 1.55)
-  property color accent: Color.accent
+  property color accent: Commons.Color.accent
   property color controlAccent: accent
   property color cardAccent: accent
-  property color popupBackground: Color.popups.background
-  property color popupBorder: Color.popups.border
+  property color popupBackground: Commons.Color.popups.background
+  property color popupBorder: Commons.Color.popups.border
   property string fontFamily: Style.font.family
   property real panelRadius: Style.cornerRadius
   property bool powerCancelEnabled: true
@@ -180,9 +181,9 @@ Item {
         clip: true
 
         Behavior on height {
-          NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+          NumberAnimation { duration: typeof Style.duration === "function" ? Style.duration(220) : 220; easing.type: Easing.OutCubic }
         }
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on opacity { NumberAnimation { duration: typeof Style.duration === "function" ? Style.duration(140) : 140 } }
 
         Column {
           id: climateControlsColumn

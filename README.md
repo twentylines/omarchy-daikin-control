@@ -20,7 +20,7 @@ Daikin cloud or replace Home Assistant's Daikin integration.
 
 ## Requirements
 
-- Omarchy 4 or newer.
+- Omarchy 4.5 or 4.6+ (Qt 6.12 / Quattro shell).
 - A Home Assistant server with the Daikin integration configured.
 
 ## Daikin compatibility

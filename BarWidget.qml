@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 BarWidget {
@@ -82,7 +83,7 @@ BarWidget {
     implicitWidth: root.vertical ? root.barSize : Math.max(Style.bar.iconSlot, barContent.implicitWidth)
     active: panelLoader.item ? panelLoader.item.barIsOn : false
     tooltipText: panelLoader.item ? panelLoader.item.tooltip : "Daikin Air · click to connect"
-    activeColor: panelLoader.item ? panelLoader.item.accentColor : Color.accent
+    activeColor: panelLoader.item ? panelLoader.item.accentColor : Commons.Color.accent
 
     Row {
       id: barContent

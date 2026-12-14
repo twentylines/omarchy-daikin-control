@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Themed single-select dropdown. Trigger row paints with the kit's focus
@@ -23,19 +24,19 @@ Item {
   property string value: ""
   property var options: []
 
-  property color foreground: Color.popups.text
-  property color background: Color.popups.background
-  property color popupBorder: Color.popups.border
-  property color accent: Color.accent
-  readonly property var popupBorderSpec: Border.localOrSurfaceSpec("popups", "border", popupBorder, Color.popups.border, Style.normalBorderWidth)
+  property color foreground: Commons.Color.popups.text
+  property color background: Commons.Color.popups.background
+  property color popupBorder: Commons.Color.popups.border
+  property color accent: Commons.Color.accent
+  readonly property var popupBorderSpec: Border.localOrSurfaceSpec("popups", "border", popupBorder, Commons.Color.popups.border, Style.normalBorderWidth)
   property string fontFamily: Style.font.family
   property int rowHeight: root.chromeLess ? Style.space(30) : Style.spacing.controlHeight
   property int popupRowHeight: root.chromeLess ? Style.space(30) : Style.spacing.popupRowHeight
   property real controlRadius: Style.cornerRadius
   property bool showLabel: true
   property bool chromeLess: false
-  readonly property int motionFast: 140
-  readonly property int motionStandard: 220
+  readonly property int motionFast: typeof Style.duration === "function" ? Style.duration(140) : 140
+  readonly property int motionStandard: typeof Style.duration === "function" ? Style.duration(220) : 220
 
   // Panel-cursor flag. When true, the trigger renders the shared
   // hover-cursor state. Active Qt focus defaults to the same visuals.

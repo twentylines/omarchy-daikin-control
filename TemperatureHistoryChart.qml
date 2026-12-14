@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // A deliberately small chart. The helper supplies timestamped ambient
@@ -11,8 +12,8 @@ Item {
   property var points: []
   property real rangeHours: 24
   property string unit: "°C"
-  property color foreground: Color.foreground
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property color background: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.035)
   property color borderColor: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.14)
   property string fontFamily: Style.font.family

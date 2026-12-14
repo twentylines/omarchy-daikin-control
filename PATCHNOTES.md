@@ -1,5 +1,14 @@
 # Patch Notes
 
+## 0.3.6
+
+- Add full Omarchy 4.5 and 4.6+ (Qt 6.12) compatibility:
+  - Qualify all shell palette references with `import qs.Commons as Commons` and `Commons.Color.*` so Qt 6.12's `QtQuick.Color` type no longer shadows the Omarchy theme palette.
+  - Switch the panel IPC handler from raw `IpcHandler` to `ShellIpc` for fast Omarchy 4.5/4.6 socket dispatch and multi-monitor handler deduplication, and add `open_panel`, `toggle_power`, and `open_settings` IPC methods.
+  - Route generated Hyprland shortcuts through `omarchy-shell -q` (using `shell toggle` for panel toggling on the focused monitor) instead of fragile `pgrep -xo quickshell` PID lookups.
+  - Respect Omarchy 4.5/4.6 reduced-motion settings via `Style.duration(...)`.
+  - Split the settings and main-controls UI trees out of `Panel.qml` into `SettingsView.qml` and `MainControlsView.qml` with no visual changes so every QML file stays under the Omarchy Plugin Store's 256 KB compatibility scan limit.
+
 ## 0.3.5d
 
 - Reject HTTP redirects in both authenticated Home Assistant clients, preventing

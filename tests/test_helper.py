@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import tempfile
 import unittest
 from importlib.machinery import SourceFileLoader
@@ -501,12 +502,13 @@ class HelperTests(unittest.TestCase):
                     )
                 bindings = helper.HYPR_BINDINGS_PATH.read_text(encoding="utf-8")
                 self.assertIn("-- keep my bindings", bindings)
-                self.assertIn("call sai.homeassistant-ac open_panel", bindings)
+                self.assertIn("omarchy-shell -q shell toggle sai.homeassistant-ac", bindings)
+                self.assertIn("omarchy-shell -q sai.homeassistant-ac toggle_power", bindings)
                 self.assertIn("hl.dsp.exec_cmd", bindings)
-                self.assertIn('pgrep -xo quickshell', bindings)
+                self.assertNotIn("pgrep -xo quickshell", bindings)
                 self.assertNotIn("hl.dsp.global", bindings)
                 self.assertIn("SUPER + ALT + P + 1", bindings)
-                self.assertIn("call sai.homeassistant-ac power_2", bindings)
+                self.assertIn("omarchy-shell -q sai.homeassistant-ac power_2", bindings)
 
                 globally_synced = helper.shortcut_bindings({
                     **config, "shortcuts_enabled": True, "global_sync_controls": True
@@ -1104,8 +1106,14 @@ class HelperTests(unittest.TestCase):
                 args,
             )
 
+    def _read_panel_sources(self) -> str:
+        return "\n".join(
+            (HELPER.parent / name).read_text(encoding="utf-8")
+            for name in ("Panel.qml", "SettingsView.qml", "MainControlsView.qml")
+        )
+
     def test_settings_uses_maintenance_without_privacy_banner_or_copy_guide(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         self.assertIn('label: "MAINTENANCE"', panel)
         self.assertNotIn("PRIVACY & DATA", panel)
         self.assertNotIn("NO TELEMETRY LOGGING", panel)
@@ -1113,7 +1121,7 @@ class HelperTests(unittest.TestCase):
         self.assertIn("EXTERNAL_SERVER_HISTORY.md", panel)
 
     def test_external_server_reconnect_does_not_always_install(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         self.assertIn('command = ["python3", root.helperPath, "connect-remote-history"]', panel)
         self.assertIn('"CONNECT TO SERVER"', panel)
         self.assertIn('"INSTALL / UPDATE TIMER"', panel)
@@ -1129,7 +1137,7 @@ class HelperTests(unittest.TestCase):
         )
 
     def test_external_server_address_stays_a_draft_while_typing(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         self.assertIn("property bool remoteHistoryPairingSaved: false", panel)
         self.assertIn(
             'readonly property bool remoteHistoryConfigured: historySource === "server"\n'
@@ -1143,7 +1151,7 @@ class HelperTests(unittest.TestCase):
         self.assertNotIn("startRemoteHistoryConnect", target_field)
 
     def test_settings_sections_put_experimental_before_maintenance(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         start = panel.index("readonly property var settingsSections:")
         end = panel.index("readonly property bool setupCanSubmit:", start)
         section_model = panel[start:end]
@@ -1158,7 +1166,7 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
 
     def test_shortcut_display_uses_compact_arrow_symbols(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         self.assertIn('LEFT: "←", RIGHT: "→", UP: "↑", DOWN: "↓"', panel)
         self.assertIn("return displayNames[part] || part", panel)
 
@@ -1169,7 +1177,7 @@ class HelperTests(unittest.TestCase):
         self.assertNotIn("popup.opened ? popup.close() : popup.open()", dropdown)
 
     def test_multi_ac_ambient_card_keeps_the_standard_label(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         self.assertIn('text: "AMBIENT"', panel)
         self.assertNotIn('text: root.multiUnitActive ? "AVG AMBIENT" : "AMBIENT"', panel)
         self.assertIn("width: parent.width - Style.space(16)", panel)
@@ -1182,7 +1190,7 @@ class HelperTests(unittest.TestCase):
         self.assertIn('text: "EXPERIMENTAL · Optional extras; some details may be less polished."', panel)
 
     def test_temperature_units_and_chart_gradient_are_wired(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         chart = (HELPER.parent / "TemperatureHistoryChart.qml").read_text(encoding="utf-8")
         self.assertIn('text: "TEMPERATURE UNIT"', panel)
         self.assertIn('{ value: "celsius", label: "CELSIUS" }', panel)
@@ -1221,8 +1229,8 @@ class HelperTests(unittest.TestCase):
         self.assertIn("appearance_auto_background", panel)
         self.assertIn("appearanceBackgroundColor", panel)
         self.assertIn('label: "CONFIG FILE MODE"', panel)
-        self.assertIn('visible: root.configFileModeEnabled\n              width: parent.width\n              label: "CONFIG FILE MODE"', panel)
-        self.assertIn('visible: !root.configFileModeEnabled\n              width: parent.width\n              label: "Config file mode"', panel)
+        self.assertIn('visible: root.configFileModeEnabled\n        width: parent.width\n        label: "CONFIG FILE MODE"', panel)
+        self.assertIn('visible: !root.configFileModeEnabled\n        width: parent.width\n        label: "Config file mode"', panel)
         self.assertIn('id: configFileCard', panel)
         self.assertIn('id: configFileEditor', panel)
         self.assertIn('id: configFileEditorScroll', panel)
@@ -1235,7 +1243,7 @@ class HelperTests(unittest.TestCase):
         self.assertIn('var atDocumentEnd = configFileEditor.cursorPosition >= textLength', panel)
         self.assertIn('configFileEditorScroll.contentY = Math.max(0, Math.min(maxY, nextY))', panel)
         self.assertIn('id: configFileCursorVisibilityTimer', panel)
-        self.assertIn('root.ensureConfigFileCursorVisible()\n                  Qt.callLater(root.ensureConfigFileCursorVisible)', panel)
+        self.assertIn('root.ensureConfigFileCursorVisible()\n            Qt.callLater(root.ensureConfigFileCursorVisible)', panel)
         self.assertIn('function focusConfigFileEditor()', panel)
         self.assertIn('configFileEditor.forceActiveFocus()', panel)
         self.assertIn('Qt.callLater(root.focusConfigFileEditor)', panel)
@@ -1337,15 +1345,15 @@ class HelperTests(unittest.TestCase):
         self.assertIn("onConfirmingChanged", critical)
         self.assertIn("confirmationFocusTimer", critical)
 
-    def test_plugin_version_is_0_3_5d_and_settings_title_is_not_repeated(self):
+    def test_plugin_version_is_0_3_6_and_settings_title_is_not_repeated(self):
         manifest = json.loads((HELPER.parent / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.3.5d")
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        self.assertEqual(manifest["version"], "0.3.6")
+        panel = self._read_panel_sources()
         bar = (HELPER.parent / "BarWidget.qml").read_text(encoding="utf-8")
         glyph = (HELPER.parent / "ClimateModeGlyph.qml").read_text(encoding="utf-8")
-        self.assertIn('readonly property string pluginVersion: "0.3.5d"', panel)
+        self.assertIn('readonly property string pluginVersion: "0.3.6"', panel)
         self.assertIn('text: "VERSION " + root.pluginVersion', panel)
-        self.assertNotIn('text: "SETTINGS"\n              color: root.dim', panel)
+        self.assertNotIn('text: "SETTINGS"\n        color: root.dim', panel)
         self.assertIn("ClimateModeGlyph", panel)
         self.assertIn("OpticalGlyph", bar)
         self.assertNotIn("ClimateModeGlyph", bar)
@@ -1355,8 +1363,40 @@ class HelperTests(unittest.TestCase):
         self.assertIn("glyph.baselineOffset + glyphMetrics.tightBoundingRect.y", glyph)
         self.assertIn("root.inkTop", glyph)
 
+    def test_omarchy_4_5_and_4_6_qml_compatibility(self):
+        qml_paths = sorted(HELPER.parent.glob("*.qml"))
+        self.assertGreater(len(qml_paths), 0)
+        bare_color_pattern = re.compile(
+            r"(?<![.\w$])Color\.(?:background|foreground|accent|selection|muted|"
+            r"urgent|bar|popups|tooltip|menu|osd|lock|border|surface|text|bg|fg)\b"
+        )
+        for qml_path in qml_paths:
+            raw = qml_path.read_text(encoding="utf-8")
+            self.assertLessEqual(
+                qml_path.stat().st_size,
+                256 * 1024,
+                f"{qml_path.name} exceeds the 256 KB marketplace compatibility scan limit",
+            )
+            code_only = re.sub(r"//.*", "", raw)
+            self.assertIsNone(
+                bare_color_pattern.search(code_only),
+                f"{qml_path.name} contains an unqualified Color.* reference (Qt 6.12 shadowing)",
+            )
+            if "Commons.Color." in code_only:
+                self.assertIn(
+                    "import qs.Commons as Commons",
+                    code_only,
+                    f"{qml_path.name} must import qs.Commons as Commons",
+                )
+        panel_root = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        self.assertIn("ShellIpc {", panel_root)
+        self.assertNotIn("IpcHandler {", panel_root)
+        self.assertIn("function open_panel(): void", panel_root)
+        self.assertIn("function toggle_power(): void", panel_root)
+        self.assertIn("function open_settings(): void", panel_root)
+
     def test_0_3_4_chart_and_surface_regressions_are_guarded(self):
-        panel = (HELPER.parent / "Panel.qml").read_text(encoding="utf-8")
+        panel = self._read_panel_sources()
         chart = (HELPER.parent / "TemperatureHistoryChart.qml").read_text(encoding="utf-8")
         status = (HELPER.parent / "ServerStatus.qml").read_text(encoding="utf-8")
         self.assertIn('sourceLabel: root.historySourceLabel', panel)

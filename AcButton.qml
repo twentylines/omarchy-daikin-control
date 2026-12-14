@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The plugin owns this button skin so its selected state follows the
@@ -21,9 +22,9 @@ BorderSurface {
   property bool focusable: false
   property bool bordered: false
 
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property color background: "transparent"
-  property color accent: Color.accent
+  property color accent: Commons.Color.accent
 
   // These defaults deliberately use the instance accent, not Color.accent.
   // Callers can still override them for a special-purpose swatch or action.
@@ -53,9 +54,9 @@ BorderSurface {
   topPadding: verticalPadding
   bottomPadding: verticalPadding
 
-  property color tooltipBackground: Color.tooltip.background
-  property color tooltipForeground: Color.tooltip.text
-  property color tooltipBorder: Color.tooltip.border
+  property color tooltipBackground: Commons.Color.tooltip.background
+  property color tooltipForeground: Commons.Color.tooltip.text
+  property color tooltipBorder: Commons.Color.tooltip.border
 
   signal clicked()
   signal rightClicked()
@@ -75,7 +76,7 @@ BorderSurface {
   readonly property bool hot: mouseArea.containsMouse || hasCursor
   readonly property bool _showFocusRing: focusable && activeFocus
   readonly property var _tooltipBorderSpec: Border.localOrSurfaceSpec(
-    "tooltip", "border", root.tooltipBorder, Color.tooltip.border,
+    "tooltip", "border", root.tooltipBorder, Commons.Color.tooltip.border,
     Math.max(1, Style.normalBorderWidth))
   // Button state tokens in the shell default to the foreground. Resolve the
   // plugin-owned interaction states directly against the instance accent so
@@ -126,7 +127,7 @@ BorderSurface {
     : root.background
   borderSpec: _borderSpec
 
-  Behavior on color { ColorAnimation { duration: 120 } }
+  Behavior on color { ColorAnimation { duration: typeof Style.duration === "function" ? Style.duration(120) : 120 } }
 
   ToolTip {
     visible: root.tooltipText !== "" && mouseArea.containsMouse
