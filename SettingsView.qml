@@ -1653,7 +1653,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: Style.space(10)
                 anchors.rightMargin: Style.space(10)
-                text: "SAFE BY DESIGN · Reviewable source files only. No sudo, package installs, open ports, telemetry, or Home Assistant control calls. One user timer reads every available climate state and writes one owner-only 31-day file on the external host."
+                text: "SAFE BY DESIGN · Reviewable source files only. No root privileges, package installs, open ports, telemetry, or Home Assistant control calls. One user timer reads every available climate state and writes one owner-only 31-day file on the external host."
                 color: root.dim
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.caption

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Safe by design: this installs only user-owned files and a user systemd timer.
-# It does not use sudo, install packages, open ports, send telemetry, or call
+# It does not require root privileges, install packages, open ports, send telemetry, or call
 # Home Assistant control endpoints. Review this file before running it.
 
 umask 077
@@ -82,4 +82,4 @@ fi
 echo "External Home Assistant history timer installed for $USER."
 echo "It discovers every available Home Assistant climate entity and records temperatures once per minute on this host."
 echo "The logger keeps up to 31 days of samples in the owner-selected path (mode 600)."
-echo "No sudo, package installation, open port, telemetry, or Home Assistant control call was used."
+echo "No root privileges, package installation, open port, telemetry, or Home Assistant control call was used."

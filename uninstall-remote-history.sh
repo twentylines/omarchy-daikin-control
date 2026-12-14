@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Safe by design: this removes only the user-owned history files created by
-# install-remote-history.sh. It does not use sudo, remove packages, change
+# install-remote-history.sh. It does not require root privileges, remove packages, change
 # firewall rules, touch Home Assistant data, or disable shared user lingering.
 # Review this file before running it.
 

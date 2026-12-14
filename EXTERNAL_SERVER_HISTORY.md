@@ -13,7 +13,7 @@ Home Assistant host needs Python 3, an SSH server, and systemd user services.
 Home Assistant OS or another appliance that does not provide a normal Linux
 user systemd environment is not supported by this logger.
 
-The setup is user-owned. It does not use `sudo`, install packages, open ports,
+The setup is user-owned. It does not require root privileges, install packages, open ports,
 enable SSH forwarding, create a tunnel, call Home Assistant control endpoints,
 or send telemetry.
 
@@ -173,7 +173,7 @@ Changing which ACs are selected in the plugin does not require a reinstall.
 The installer attempts to enable user lingering without administrator access so
 the timer can continue while that user is logged out. If the host's policy
 does not permit lingering or the user systemd manager is unavailable, the
-installer reports that limitation instead of using `sudo`.
+installer reports that limitation instead of requesting root privileges.
 
 ## Verify the remote timer
 

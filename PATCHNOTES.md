@@ -185,7 +185,7 @@
   labels the selected source and never mixes local and external logs.
 - Added a transparent installer, a dedicated GitHub manual guide, a **COPY
   SOURCE** action, and a **HOME ASSISTANT SETTINGS** quick link.
-  The installer is user-owned and does not use sudo, install packages, open
+  The installer is user-owned and does not require root privileges, install packages, open
   ports, send telemetry, or call Home Assistant control endpoints.
 - Reworked Settings into a compact universal-width panel with universal back
   navigation and focused `SETUP`, `PREFERENCES`, and `MAINTENANCE` tabs.

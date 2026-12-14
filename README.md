@@ -191,7 +191,7 @@ after the first check. It is warning-coloured from 150 ms and red only above
 500 ms; a normal LAN ping can still be fast when the remote logger itself is
 failing.
 
-The installer is intentionally narrow: no sudo, package installation, open
+The installer is intentionally narrow: no root privileges, package installation, open
 ports, telemetry, or Home Assistant control calls. It creates only the named
 user config, history file, service, and timer. The token-bearing config and
 history are owner-only.
