@@ -40,7 +40,7 @@ Panel {
 
   readonly property string home: Quickshell.env("HOME") || ""
   readonly property string pluginVersion: "0.4.0"
-  readonly property string githubUrl: "https://github.com/twentylines/omarchy-air-conditioner-control"
+  readonly property string githubUrl: "https://github.com/twentylines/omarchy-ac"
   readonly property string externalHistoryGuideUrl:
     root.githubUrl + "/blob/main/EXTERNAL_SERVER_HISTORY.md"
   readonly property string homeAssistantLinuxGuideUrl: "https://www.home-assistant.io/installation/linux/"

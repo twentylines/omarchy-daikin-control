@@ -120,7 +120,7 @@ different agent socket.
 For a fresh install, install the plugin first:
 
 ```bash
-omarchy plugin add https://github.com/twentylines/omarchy-air-conditioner-control.git --enable
+omarchy plugin add https://github.com/twentylines/omarchy-ac.git --enable
 ```
 
 Then open **Air Conditioner Control → Settings** and complete the normal Home
